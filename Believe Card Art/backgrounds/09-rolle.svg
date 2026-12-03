@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 880" width="63mm" height="88mm">
+  <title>Believe · Rolle / Role — background</title>
+  <defs>
+    <pattern id="pat" patternUnits="userSpaceOnUse" x="23" y="2" width="73" height="73"><rect width="73" height="73" fill="#0b0807"/><g fill="none" stroke="#5e5957" stroke-width="2.4" stroke-linejoin="miter" stroke-linecap="butt"><g transform="translate(-73,-73)"><path d="M-25,-25 L25,-25 L25,25 L-25,25 Z"/><path d="M-16.5,-16.5 L16.5,-16.5 L16.5,16.5 L-16.5,16.5 Z"/><path d="M-8,-8 L8,-8 L8,8 L-8,8 Z"/></g><g transform="translate(0,-73)"><path d="M-25,-25 L25,-25 L25,25 L-25,25 Z"/><path d="M-16.5,-16.5 L16.5,-16.5 L16.5,16.5 L-16.5,16.5 Z"/><path d="M-8,-8 L8,-8 L8,8 L-8,8 Z"/></g><g transform="translate(73,-73)"><path d="M-25,-25 L25,-25 L25,25 L-25,25 Z"/><path d="M-16.5,-16.5 L16.5,-16.5 L16.5,16.5 L-16.5,16.5 Z"/><path d="M-8,-8 L8,-8 L8,8 L-8,8 Z"/></g><g transform="translate(-36.5,-36.5)"><path d="M0,-27.5 L27.5,0 L0,27.5 L-27.5,0 Z"/><path d="M0,-18.5 L18.5,0 L0,18.5 L-18.5,0 Z"/><path d="M0,-9.5 L9.5,0 L0,9.5 L-9.5,0 Z"/></g><g transform="translate(36.5,-36.5)"><path d="M0,-27.5 L27.5,0 L0,27.5 L-27.5,0 Z"/><path d="M0,-18.5 L18.5,0 L0,18.5 L-18.5,0 Z"/><path d="M0,-9.5 L9.5,0 L0,9.5 L-9.5,0 Z"/></g><g transform="translate(109.5,-36.5)"><path d="M0,-27.5 L27.5,0 L0,27.5 L-27.5,0 Z"/><path d="M0,-18.5 L18.5,0 L0,18.5 L-18.5,0 Z"/><path d="M0,-9.5 L9.5,0 L0,9.5 L-9.5,0 Z"/></g><g transform="translate(-73,0)"><path d="M-25,-25 L25,-25 L25,25 L-25,25 Z"/><path d="M-16.5,-16.5 L16.5,-16.5 L16.5,16.5 L-16.5,16.5 Z"/><path d="M-8,-8 L8,-8 L8,8 L-8,8 Z"/></g><g transform="translate(0,0)"><path d="M-25,-25 L25,-25 L25,25 L-25,25 Z"/><path d="M-16.5,-16.5 L16.5,-16.5 L16.5,16.5 L-16.5,16.5 Z"/><path d="M-8,-8 L8,-8 L8,8 L-8,8 Z"/></g><g transform="translate(73,0)"><path d="M-25,-25 L25,-25 L25,25 L-25,25 Z"/><path d="M-16.5,-16.5 L16.5,-16.5 L16.5,16.5 L-16.5,16.5 Z"/><path d="M-8,-8 L8,-8 L8,8 L-8,8 Z"/></g><g transform="translate(-36.5,36.5)"><path d="M0,-27.5 L27.5,0 L0,27.5 L-27.5,0 Z"/><path d="M0,-18.5 L18.5,0 L0,18.5 L-18.5,0 Z"/><path d="M0,-9.5 L9.5,0 L0,9.5 L-9.5,0 Z"/></g><g transform="translate(36.5,36.5)"><path d="M0,-27.5 L27.5,0 L0,27.5 L-27.5,0 Z"/><path d="M0,-18.5 L18.5,0 L0,18.5 L-18.5,0 Z"/><path d="M0,-9.5 L9.5,0 L0,9.5 L-9.5,0 Z"/></g><g transform="translate(109.5,36.5)"><path d="M0,-27.5 L27.5,0 L0,27.5 L-27.5,0 Z"/><path d="M0,-18.5 L18.5,0 L0,18.5 L-18.5,0 Z"/><path d="M0,-9.5 L9.5,0 L0,9.5 L-9.5,0 Z"/></g><g transform="translate(-73,73)"><path d="M-25,-25 L25,-25 L25,25 L-25,25 Z"/><path d="M-16.5,-16.5 L16.5,-16.5 L16.5,16.5 L-16.5,16.5 Z"/><path d="M-8,-8 L8,-8 L8,8 L-8,8 Z"/></g><g transform="translate(0,73)"><path d="M-25,-25 L25,-25 L25,25 L-25,25 Z"/><path d="M-16.5,-16.5 L16.5,-16.5 L16.5,16.5 L-16.5,16.5 Z"/><path d="M-8,-8 L8,-8 L8,8 L-8,8 Z"/></g><g transform="translate(73,73)"><path d="M-25,-25 L25,-25 L25,25 L-25,25 Z"/><path d="M-16.5,-16.5 L16.5,-16.5 L16.5,16.5 L-16.5,16.5 Z"/><path d="M-8,-8 L8,-8 L8,8 L-8,8 Z"/></g><g transform="translate(-36.5,109.5)"><path d="M0,-27.5 L27.5,0 L0,27.5 L-27.5,0 Z"/><path d="M0,-18.5 L18.5,0 L0,18.5 L-18.5,0 Z"/><path d="M0,-9.5 L9.5,0 L0,9.5 L-9.5,0 Z"/></g><g transform="translate(36.5,109.5)"><path d="M0,-27.5 L27.5,0 L0,27.5 L-27.5,0 Z"/><path d="M0,-18.5 L18.5,0 L0,18.5 L-18.5,0 Z"/><path d="M0,-9.5 L9.5,0 L0,9.5 L-9.5,0 Z"/></g><g transform="translate(109.5,109.5)"><path d="M0,-27.5 L27.5,0 L0,27.5 L-27.5,0 Z"/><path d="M0,-18.5 L18.5,0 L0,18.5 L-18.5,0 Z"/><path d="M0,-9.5 L9.5,0 L0,9.5 L-9.5,0 Z"/></g></g></pattern>
+    <linearGradient id="shadeX" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#000" stop-opacity="0.55"/>
+      <stop offset="0.06" stop-color="#000" stop-opacity="0"/>
+      <stop offset="0.94" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="shadeY" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#000" stop-opacity="0.45"/>
+      <stop offset="0.04" stop-color="#000" stop-opacity="0"/>
+      <stop offset="0.96" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+  <rect width="630" height="880" fill="#080605"/>
+  <g>
+    <rect x="28" y="28" width="574" height="824" fill="url(#pat)"/>
+    <rect x="28" y="28" width="574" height="824" fill="url(#shadeX)"/>
+    <rect x="28" y="28" width="574" height="824" fill="url(#shadeY)"/>
+  </g>
+</svg>

@@ -1,0 +1,90 @@
+# Believe V2 — redesign notes
+
+The new app replaces the old one at the root of this folder. The old version (Classic, Hide the Lie, Objects) is kept in `Believe Legacy V1/`.
+
+## The round, before and after
+
+**Before:** 9 screens per round: Round start → Draw cards → Your cards → Truth or lie (secret) → 1:00 prep timer → 3:00 story timer → Question time → Pass-the-device voting, one player after another → Results.
+
+**After:** 1 table and 1 sheet.
+
+| | What happens | Taps |
+|---|---|---|
+| Draw | Tap the 3D deck. The card lifts off and turns face up. Tap again for a 2nd or 3rd card, or stop. | 1–3 |
+| Tell | The phone lies on the table showing the cards. No timer. Tap a card to read it large. | — |
+| Vote | Everyone shows thumbs up or down **at the table**, at once. Tap the names of the doubters. | 1 + doubters |
+| Reveal | The storyteller says it aloud. Tap **True** or **A lie**. | 1 |
+| Next | The cards fly to the storyteller's pile, or they're discarded. Tap **Next: Ben**. | 1 |
+
+You no longer pass the phone around, enter a secret choice beforehand, run a prep timer, or step through one screen per phase.
+
+## Other changes
+
+- **Players:** there is always one empty seat under the list, up to 8 players. Typing in it adds a player, and clearing a name removes it. Names are remembered between games.
+- **Cards to win:** 10 by default. You can set it from 3 to 25 on the start screen.
+- **5 languages:** EN · FR · DE · IT · ES, taken from the V2 translation table (`Physical Reference V2/Believe Translations/build_translations.py`). The app picks the browser's language first, and you can switch at any time, including mid-game.
+- **Cards:** they look like the printed deck: category, name, context line (age, population, duration), examples and the `n/5 Category · © 2026 Simon Allmer` tag. The Phantom is the pale negative card.
+- **Saved game:** reloading the page offers "Continue the game". The menu has **Undo last round** in case someone taps the wrong button.
+- **Branding:** the SA logo sits top left as in Seven Wonders. The BELIEVE wordmark is in GT Sectra Black, and the Art Deco card back is used everywhere. In game, tapping the BELIEVE logo at the top goes back to the main menu; the game stays saved behind "Continue the game".
+- **Tagline:** *Never lie. Unless you can pull it off.* (FR · DE · IT · ES translations are in `src/i18n.js`.)
+
+## Rules as implemented
+
+1. The storyteller draws **1 to 3 cards**, one at a time.
+2. They tell one story containing every card except the Phantom, either true or invented.
+3. Everyone else votes at once with thumbs up (believe) or thumbs down (doubt).
+4. If **at least half** the listeners were fooled, the storyteller **keeps the cards**. Otherwise the cards are discarded.
+5. Play passes left. **The first player to 10 cards wins.**
+
+- **Phantom** = a free card: it adds nothing to the story, but it counts as a point when the storyteller keeps the cards. *(Confirmed.)*
+
+Assumptions still open:
+
+- **Fooled** = guessed wrong. Exactly half counts in the storyteller's favour.
+- **2 players** are allowed, with one listener who has to be fooled.
+- The discard pile is reshuffled into the deck when the deck runs out.
+
+## Rule refinements to consider (not built)
+
+1. **Give the listeners a stake.** At the moment only the storyteller can score, so voting costs nothing. Suggestion: *when a storyteller is seen through, they hand one of their cards to a listener who doubted correctly (their choice).* Everyone then plays the whole round, a bad bluff feeds someone else, and drawing 3 becomes riskier.
+2. **Commit to truth or lie without the phone.** A small two-sided token (BELIEVE / LIE) laid face down before telling stops anyone deciding after the vote. This could be a 101st card. The app trusts the table, like the box does.
+3. **One question.** The old app had a group question after the story. It works well as an optional house rule ("before voting, the table may ask one question"). It costs no screen.
+4. **Pacing.** I'd leave timers out. If a group needs one, a 3-minute sand timer in the box fits the noir style better than a countdown on a phone.
+5. **Drawing at a glance.** Because cards come one at a time, a natural tactic is to draw until a real memory clicks. That's good, and it's why the deck is the main element of the screen.
+
+## Card art: `Believe Card Art/`
+
+The deleted base graphics are rebuilt as vectors from the print sheet (`Believe Cards - Print Sheet (8up, Black).pdf`). Pattern scale and tone were matched card by card against the print.
+
+- `backgrounds/01-charakter.svg … 21-phantom.svg`: full card, 63 × 88 mm, with the dark frame and edge shading as printed.
+- `tiles/<kategorie>.svg`: one seamless repeat of each pattern, for anything else (box, web, merch).
+- `card-back.svg`: the new Art Deco back. It has a stepped frame, sunburst, fans, an octagon medallion with the BELIEVE wordmark (BE/VE silver, LIE red) and SIMON ALLMER in Azonix.
+- `believe-logo.svg`: the wordmark on its own.
+- `generate_card_art.py`: regenerates all of the above, plus the copies the app uses in `assets/`. Each pattern is a few lines near the top of the file, so it's easy to adjust.
+
+These are close reconstructions, not traced originals. The ones that differ most from the print are Siedlung (the print also has small stars between the large ones), Präsenz and Zahl. Fine detail can be adjusted in the script.
+
+**Licence check:** the wordmark is outlined from `GT-Sectra-Black-Trial.woff2`, the same font as the box. Trial fonts usually aren't licensed for commercial release, so get the GT Sectra licence before shipping. Azonix is used only as outlines in the card back.
+
+## Files
+
+- `index.html`, `css/style.css`, `src/main.js`: the app. It works from `file://` or any static server.
+- `src/cards.js`: generated by `tools/build_cards_js.py` from the V2 translation table. Rerun the script after editing translations.
+- `src/i18n.js`: the interface text in 5 languages.
+- `src/patterns.js`, `assets/patterns/`, `assets/card-back.svg`, `assets/believe-logo.svg`: generated by `Believe Card Art/generate_card_art.py`.
+- `assets/SALogo.png`: the same SA logo as Seven Wonders.
+- `src/edition.js`, `make-demo.sh`: the demo edition (see below).
+
+## Demo edition
+
+Built the same way as Seven Wonders: `src/edition.js` holds `const DEMO = false;`, and `./make-demo.sh` copies the app (`index.html`, `css`, `src`, `assets`) into `Believe Demo/`, sets `DEMO = true` there and writes its README. `Believe Demo/` is its own git checkout (Believe-Demo) and is ignored by this repo. Run the script after every change to the game, then commit and push both.
+
+The demo has the full deck and all five languages, with no time limit (the old 10-minute timer is gone). Its limits:
+
+- **Up to 4 players.** Once four names are in, the empty seat turns into a locked *Players 5–8 with Arcade* row.
+- **One sign pointing to Arcade.** The locked seat, the DEMO badge under the tagline and *Upgrade to Arcade* in the menu all open the same sheet: up to 8 players, and Believe Objects, a second game with new cards, marked "coming soon". It links to Subscribe and About Arcade.
+
+## Not done yet
+
+- **Believe Objects:** listed in the Arcade sheet as coming soon; the game and its cards are still to be made.
+- **The illustrated cards** (The Man / The Woman) from the print sheet aren't used. They could be added to the start screen.

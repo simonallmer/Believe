@@ -44,12 +44,18 @@
                 <span id="target-label"></span>
                 <button type="button" class="step" id="target-up" aria-label="+">+</button>
             </div>
+            <div class="facing">
+                <span data-t="drawLabel"></span>
+                <div class="switch" id="facing" role="radiogroup">
+                    <button type="button" role="radio" data-face="down" data-t="faceDown"></button>
+                    <button type="button" role="radio" data-face="up" data-t="faceUp"></button>
+                </div>
+            </div>
             <button type="submit" class="cta" id="btn-start" data-t="start"></button>
             <button type="button" class="link" id="btn-resume" data-t="resume" hidden></button>
         </form>
         <footer class="credits">
-            <a href="https://believegame.com">BelieveGame.com</a>
-            <span>Game design Simon Allmer · Illustrations Mayank Kumarr</span>
+            <span>Game Design: Simon Allmer</span>
             <span>© 2025–2026 Simon Allmer Entertainment</span>
         </footer>
     </main>
@@ -126,7 +132,7 @@
         <div class="langs seg" role="group" aria-label="Language"></div>
     </aside>
 
-    <!-- the demo's one sign: what Arcade adds -->
+    <!-- Free Play's one sign: what Arcade adds -->
     <section id="arcade" class="overlay" hidden>
         <article class="panel arcade-box">
             <button class="close" id="arcade-close" aria-label="Close">×</button>

@@ -22,6 +22,8 @@ You no longer pass the phone around, enter a secret choice beforehand, run a pre
 
 - **Players:** there is always one empty seat under the list, up to 8 players. Typing in it adds a player, and clearing a name removes it. Names are remembered between games.
 - **Cards to win:** 10 by default. You can set it from 3 to 25 on the start screen.
+- **Draw face down / face up:** a switch on the start screen; face down is the standard, as at a real table. Face down, cards land back up: the storyteller taps one to look, the table doesn't see them (the Phantom hint stays hidden too), and they turn up when *Story told* is tapped. Closing the vote sheet turns them down again.
+- **Credits:** "Game Design: Simon Allmer" and the © line. The illustration credit and the BelieveGame.com link are gone.
 - **5 languages:** EN · FR · DE · IT · ES, taken from the V2 translation table (`Physical Reference V2/Believe Translations/build_translations.py`). The app picks the browser's language first, and you can switch at any time, including mid-game.
 - **Cards:** they look like the printed deck: category, name, context line (age, population, duration), examples and the `n/5 Category · © 2026 Simon Allmer` tag. The Phantom is the pale negative card.
 - **Saved game:** reloading the page offers "Continue the game". The menu has **Undo last round** in case someone taps the wrong button.
@@ -75,16 +77,16 @@ These are close reconstructions, not traced originals. The ones that differ most
 - `assets/SALogo.png`: the same SA logo as Seven Wonders.
 - `src/edition.js`, `make-demo.sh`: the demo edition (see below).
 
-## Demo edition
+## Free Play (the demo edition)
 
 Built the same way as Seven Wonders: `src/edition.js` holds `const DEMO = false;`, and `./make-demo.sh` copies the app (`index.html`, `css`, `src`, `assets`) into `Believe Demo/`, sets `DEMO = true` there and writes its README. `Believe Demo/` is its own git checkout (Believe-Demo) and is ignored by this repo. Run the script after every change to the game, then commit and push both.
 
-The demo has the full deck and all five languages, with no time limit (the old 10-minute timer is gone). Its limits:
+Players see it as **Free Play**, the cheaper way into Arcade (like GarageBand to Logic). Inside the code it is still the `DEMO` edition, and the folder and repo keep their names (`Believe Demo/`, Believe-Demo) so links and deploys don't break. It has the full deck and all five languages, with no time limit (the old 10-minute timer is gone). Its limits:
 
 - **Up to 4 players.** Once four names are in, the empty seat turns into a locked *Players 5–8 with Arcade* row.
-- **One sign pointing to Arcade.** The locked seat, the DEMO badge under the tagline and *Upgrade to Arcade* in the menu all open the same sheet: up to 8 players, and Believe Objects, a second game with new cards, marked "coming soon". It links to Subscribe and About Arcade.
+- **One sign pointing to Arcade.** The locked seat, the FREE PLAY badge under the tagline and *Upgrade to Arcade* in the menu all open the same sheet: up to 8 players, and Believe Objects, a different game with new cards, only on Arcade. It links to Subscribe and About Arcade.
 
 ## Not done yet
 
-- **Believe Objects:** listed in the Arcade sheet as coming soon; the game and its cards are still to be made.
+- **Believe Objects:** listed in the Arcade sheet as an Arcade-only game; the game and its cards are still to be made.
 - **The illustrated cards** (The Man / The Woman) from the print sheet aren't used. They could be added to the start screen.

@@ -10,7 +10,8 @@ The new app replaces the old one at the root of this folder. The old version (Cl
 
 | | What happens | Taps |
 |---|---|---|
-| Draw | Tap the 3D deck. The card lifts off and turns face up. Tap again for a 2nd or 3rd card, or stop. | 1–3 |
+| Draw | Tap the 3D deck. The card lands face down. Tap again for a 2nd or 3rd card. | 1–3 |
+| Turn | Tap a card to turn it over; the first turn ends the drawing. Turn the others as the story goes. | 1–3 |
 | Tell | The phone lies on the table showing the cards. No timer. Tap a card to read it large. | — |
 | Vote | Everyone shows thumbs up or down **at the table**, at once. Tap the names of the doubters. | 1 + doubters |
 | Reveal | The storyteller says it aloud. Tap **True** or **A lie**. | 1 |
@@ -22,7 +23,7 @@ You no longer pass the phone around, enter a secret choice beforehand, run a pre
 
 - **Players:** there is always one empty seat under the list, up to 8 players. Typing in it adds a player, and clearing a name removes it. Names are remembered between games.
 - **Cards to win:** 10 by default. You can set it from 3 to 25 on the start screen.
-- **Draw face down / face up:** a switch on the start screen; face down is the standard, as at a real table. Face down, cards land back up: the storyteller taps one to look, the table doesn't see them (the Phantom hint stays hidden too), and they turn up when *Story told* is tapped. Closing the vote sheet turns them down again.
+- **Draw face down, turn one by one:** cards always arrive face down. Tap a card to turn it over for the whole table; turning the first card over ends the drawing, and the deck dims. Turn the rest over before or while telling, so the phone can lie on the table. Anything still face down turns up when *Story told* is tapped. There is no face-up option.
 - **Credits:** "Game Design: Simon Allmer" and the © line. The illustration credit and the BelieveGame.com link are gone.
 - **5 languages:** EN · FR · DE · IT · ES, taken from the V2 translation table (`Physical Reference V2/Believe Translations/build_translations.py`). The app picks the browser's language first, and you can switch at any time, including mid-game.
 - **Cards:** they look like the printed deck: category, name, context line (age, population, duration), examples and the `n/5 Category · © 2026 Simon Allmer` tag. The Phantom is the pale negative card.
@@ -32,7 +33,7 @@ You no longer pass the phone around, enter a secret choice beforehand, run a pre
 
 ## Rules as implemented
 
-1. The storyteller draws **1 to 3 cards**, one at a time.
+1. The storyteller draws **1 to 3 cards** face down, one at a time. Turning a card over ends the drawing; the cards are turned over one by one, before or while telling.
 2. They tell one story containing every card except the Phantom, either true or invented.
 3. Everyone else votes at once with thumbs up (believe) or thumbs down (doubt).
 4. If **at least half** the listeners were fooled, the storyteller **keeps the cards**. Otherwise the cards are discarded.

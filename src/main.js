@@ -1,7 +1,8 @@
 // BELIEVE — the table app for the V2 deck.
 //
 // The app does as little as possible so the table can look at the storyteller, not the phone:
-// draw (tap the deck, up to three times) → tell → one sheet for the vote and the truth → next.
+// draw face down (tap the deck, up to three times) → turn the cards over one by one, before or while telling
+// → one sheet for the vote and the truth → next. Turning the first card over ends the drawing.
 
 // DEMO (edition.js), CARDS (cards.js), PATTERN_SIZE (patterns.js), LANGS and TEXT (i18n.js) are loaded before this file.
 (() => {
@@ -11,7 +12,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const MAX_PLAYERS = DEMO ? 4 : 8; // Free Play (the DEMO edition) seats four; Arcade seats eight
 const MIN_PLAYERS = 2;
 const MAX_HAND = 3;
-const KEY = { lang: 'believe.v2.lang', names: 'believe.v2.names', target: 'believe.v2.target', game: 'believe.v2.game', face: 'believe.v2.face' };
+const KEY = { lang: 'believe.v2.lang', names: 'believe.v2.names', target: 'believe.v2.target', game: 'believe.v2.game' };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- language ----------
@@ -29,11 +30,11 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 // ---------- state ----------
 let names = JSON.parse(localStorage.getItem(KEY.names) || '[]');
 let target = +localStorage.getItem(KEY.target) || 10;
-let faceDown = localStorage.getItem(KEY.face) !== 'up'; // face down is the standard, as at a real table
 let game = JSON.parse(localStorage.getItem(KEY.game) || 'null');
 if (names.length > MAX_PLAYERS) names = names.slice(0, MAX_PLAYERS);
 if (game && game.players.length > MAX_PLAYERS) game = null; // a bigger table saved by the full edition
-// game = { players:[{name, won:[id]}], target, deck:[id], discard:[id], teller, hand:[id], phase, votes:{i:'b'|'d'}, history:[json], last }
+if (game && !game.up) game.up = game.hand.slice(); // saved before cards were turned one by one
+// game = { players:[{name, won:[id]}], target, deck:[id], discard:[id], teller, hand:[id], up:[id] (turned over), phase, votes:{i:'b'|'d'}, history:[json], last }
 
 const save = () => localStorage.setItem(KEY.game, JSON.stringify(game));
 
@@ -49,11 +50,11 @@ function newGame(list) {
     game = {
         players: list.map((name) => ({ name, won: [] })),
         target,
-        faceDown,
         deck: shuffle(CARDS.map((c) => c.id)),
         discard: [],
         teller: 0,
         hand: [],
+        up: [],
         phase: 'draw',
         votes: {},
         history: [],
@@ -104,7 +105,6 @@ function applyText() {
         seg.innerHTML = LANGS.map((l) => `<button type="button" data-lang="${l}" aria-pressed="${l === lang}">${l.toUpperCase()}</button>`).join('');
     });
     $('#target-label').textContent = t('winAt', { n: target });
-    $$('#facing button').forEach((b) => b.setAttribute('aria-checked', String((b.dataset.face === 'down') === faceDown)));
     $('#deck').setAttribute('aria-label', t('hintDraw'));
     renderRules();
     renderNames(false);
@@ -179,13 +179,6 @@ $('#names').addEventListener('click', (e) => {
     renderNames(false);
 });
 $('#target-down').onclick = () => { target = Math.max(3, target - 1); localStorage.setItem(KEY.target, target); applyText(); };
-$('#facing').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-face]');
-    if (!b) return;
-    faceDown = b.dataset.face === 'down';
-    localStorage.setItem(KEY.face, faceDown ? 'down' : 'up');
-    applyText();
-});
 $('#target-up').onclick = () => { target = Math.min(25, target + 1); localStorage.setItem(KEY.target, target); applyText(); };
 
 function start() {
@@ -221,14 +214,15 @@ function renderTable(full) {
 
 function renderHint() {
     const h = $('#teller-hint');
-    const hidden = isHidden();
-    const hasPhantom = !hidden && game.hand.some((id) => CARDS[id - 1].key === 'phantom'); // face down, the table mustn't learn it
     const n = game.hand.length;
+    const up = game.up.length;
+    const phantomUp = game.up.some((id) => CARDS[id - 1].key === 'phantom'); // only a turned card tells the table
     h.className = '';
     if (game.phase !== 'draw') h.textContent = '';
     else if (n === 0) h.textContent = t('hintDraw');
-    else if (hasPhantom) { h.textContent = t('phantom'); h.className = 'phantom'; }
-    else h.textContent = (hidden ? t('peek') + ' ' : '') + (n < MAX_HAND ? t('hintMore') : t('hintFull'));
+    else if (phantomUp) { h.textContent = t('phantom'); h.className = 'phantom'; }
+    else if (up === 0) h.textContent = n < MAX_HAND ? t('hintMore') : t('hintFull');
+    else h.textContent = up < n ? t('hintTurn') : t('hintTell');
     document.body.classList.toggle('can-draw', game.phase === 'draw' && n === 0);
 }
 
@@ -241,7 +235,7 @@ function renderDeck() {
     const z = ((layers - 1) * 1.1).toFixed(1);
     html += `<div class="layer top" style="--z:${z}px;transform:translateZ(${z}px)"><img src="assets/card-back.svg" alt=""></div>`;
     deck.innerHTML = html;
-    deck.disabled = game.phase !== 'draw' || game.hand.length >= MAX_HAND || left === 0;
+    deck.disabled = !canDraw() || left === 0;
     $('#deck-count').textContent = t('deckLeft', { n: game.deck.length });
 }
 
@@ -256,7 +250,7 @@ function renderHand() {
             slot.classList.add('filled');
             const c = cardEl(id);
             c.classList.add('settled');
-            c.classList.toggle('down', isHidden());
+            c.classList.toggle('down', !game.up.includes(id));
             slot.append(c);
         }
         hand.append(slot);
@@ -264,9 +258,27 @@ function renderHand() {
     markSlots();
 }
 
-// face down: only the storyteller looks (tap to peek); the cards turn up once the story is told
-const isHidden = () => !!game.faceDown && game.phase === 'draw';
-function turnCards() { $$('#hand .card').forEach((c) => c.classList.toggle('down', isHidden())); }
+// cards come face down; turning the first one over ends the drawing
+const canDraw = () => !!game && game.phase === 'draw' && game.hand.length < MAX_HAND && game.up.length === 0;
+const buzz = (ms) => { if (navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(ms); }; // a small tick on phones that have it
+
+function turnOver(card, delay = 0) {
+    // lift, turn, land: the one moment the table sees the card
+    card.classList.toggle('down', false);
+    if (reduced) return;
+    const tilt = getComputedStyle(card).getPropertyValue('--tilt').trim() || '0deg';
+    card.style.transition = 'none';
+    card.animate([
+        { transform: `rotate(${tilt}) rotateY(180deg)` },
+        { transform: 'translateY(-26px) scale(1.08) rotateY(90deg)', offset: 0.45 },
+        { transform: `rotate(${tilt})` },
+    ], { duration: 620, delay, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'backwards' }).finished.then(() => { card.style.transition = ''; });
+}
+
+function turnAll() {
+    // telling is over: whatever is still face down turns up for the vote
+    $$('#hand .card.down').forEach((c, k) => turnOver(c, 120 * k));
+}
 
 function markSlots() {
     const slots = $$('#hand .slot');
@@ -283,7 +295,7 @@ function renderRail() {
 }
 
 function draw() {
-    if (game.phase !== 'draw' || game.hand.length >= MAX_HAND) return;
+    if (!canDraw()) return;
     if (!game.deck.length) { game.deck = shuffle(game.discard); game.discard = []; }
     if (!game.deck.length) return;
     const from = $('#deck .layer.top').getBoundingClientRect();
@@ -293,25 +305,25 @@ function draw() {
 
     const slot = $$('#hand .slot')[game.hand.length - 1];
     const card = cardEl(id);
-    const down = isHidden();
-    card.classList.toggle('down', down);
+    card.classList.add('down');
     slot.classList.add('filled');
     slot.append(card);
     markSlots();
     renderDeck();
     renderHint();
     $('#btn-told').disabled = false;
+    buzz(8);
 
     const to = slot.getBoundingClientRect();
     const dx = from.left + from.width / 2 - (to.left + to.width / 2);
     const dy = from.top + from.height / 2 - (to.top + to.height / 2);
     const s = from.width / to.width;
     if (reduced) { card.classList.add('settled'); return; }
-    // lift off the deck, turn over in the air, settle in the slot
+    // lift off the deck and settle in the slot, still face down
     card.animate([
         { transform: `translate(${dx}px, ${dy}px) scale(${s}) rotateX(50deg) rotateZ(-9deg) rotateY(180deg)`, easing: 'cubic-bezier(0.3, 0.5, 0.5, 1)' },
-        { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 80}px) scale(${(s + 1.25) / 2}) rotateX(14deg) rotateZ(-4deg) rotateY(${down ? 180 : 95}deg)`, offset: 0.45, easing: 'cubic-bezier(0.35, 0, 0.2, 1)' },
-        { transform: down ? 'rotateY(180deg)' : 'none' },
+        { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 80}px) scale(${(s + 1.25) / 2}) rotateX(14deg) rotateZ(-4deg) rotateY(180deg)`, offset: 0.45, easing: 'cubic-bezier(0.35, 0, 0.2, 1)' },
+        { transform: 'rotateY(180deg)' },
     ], { duration: 900 }).finished.then(() => card.classList.add('settled'));
 }
 $('#deck').addEventListener('click', draw);
@@ -319,6 +331,16 @@ $('#deck').addEventListener('click', draw);
 $('#hand').addEventListener('click', (e) => {
     const c = e.target.closest('.card');
     if (!c) return;
+    if (c.classList.contains('down')) {
+        // tap a face-down card: turn it over for everyone; from now on nobody draws
+        game.up.push(+c.dataset.id);
+        save();
+        turnOver(c);
+        buzz(14);
+        renderDeck();
+        renderHint();
+        return;
+    }
     const z = $('#zoom');
     z.innerHTML = '';
     const big = cardEl(+c.dataset.id);
@@ -336,9 +358,11 @@ $('#btn-told').onclick = () => {
     game.votes = {};
     listeners().forEach((i) => { game.votes[i] = 'b'; });
     save();
+    game.up = game.hand.slice();
+    save();
     renderTable(false);
     markSlots();
-    turnCards();
+    turnAll();
     openVerdict();
 };
 
@@ -367,9 +391,8 @@ $('#verdict-close').onclick = () => {
     game.phase = 'draw';
     save();
     $('#verdict').hidden = true;
-    renderTable(false);
+    renderTable(false); // the cards stay turned up: the table has seen them
     markSlots();
-    turnCards();
 };
 
 function reveal(truth) {
@@ -433,6 +456,7 @@ $('#btn-next').onclick = () => {
     $('#result').hidden = true;
     game.teller = (game.teller + 1) % game.players.length;
     game.hand = [];
+    game.up = [];
     game.votes = {};
     game.phase = 'draw';
     save();
@@ -481,9 +505,8 @@ $('#btn-newplayers').onclick = () => {
 
 // ---------- rules, menu, language ----------
 function renderRules() {
-    const down = game ? !!game.faceDown : faceDown;
     $('#rules-list').innerHTML = t('rulesBody').map(([h, body], i, all) =>
-        `<li class="${i === all.length - 1 ? 'phantom' : ''}"><b>${esc(h)}</b><span>${esc(body.replace('{n}', game ? game.target : target) + (i === 0 && down ? t('ruleFaceDown') : ''))}</span></li>`).join('');
+        `<li class="${i === all.length - 1 ? 'phantom' : ''}"><b>${esc(h)}</b><span>${esc(body.replace('{n}', game ? game.target : target))}</span></li>`).join('');
     $('#rules-tip').textContent = t('rulesTip');
 }
 function openRules() { renderRules(); $('#menu').hidden = true; $('#rules').hidden = false; }

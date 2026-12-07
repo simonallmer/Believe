@@ -133,16 +133,6 @@ body:not(.state-intro) #intro, body.state-intro #table { opacity: 0; visibility:
 .step:hover { border-color: var(--silver); }
 #btn-start { margin-top: 4px; }
 #btn-resume { align-self: center; }
-/* draw face down / face up: a sliding pill, not a checkbox */
-.facing { display: flex; align-items: center; justify-content: center; gap: 14px; font-family: var(--serif); font-size: 14px; letter-spacing: 0.06em; color: var(--silver-dim); }
-.switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 999px; border: 1px solid var(--line-soft); background: rgba(0, 0, 0, 0.4); }
-.switch::before { content: ''; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--silver);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); transition: transform 0.35s var(--ease); }
-.switch:has([data-face="up"][aria-checked="true"])::before { transform: translateX(100%); }
-.switch button { position: relative; z-index: 1; padding: 6px 12px; font-family: var(--serif); font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase;
-    white-space: nowrap; color: var(--silver-dim); transition: color 0.3s; }
-.switch button:hover { color: var(--silver); }
-.switch button[aria-checked="true"] { color: var(--ink); }
 .credits { position: absolute; bottom: 20px; left: 0; right: 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 18px; font-size: 11.5px; letter-spacing: 0.08em; color: rgba(230, 225, 220, 0.42); }
 
 /* ---------- 2 · the table ---------- */
@@ -162,6 +152,8 @@ body:not(.state-intro) #intro, body.state-intro #table { opacity: 0; visibility:
 #deck:not(:disabled):hover .layer.top { transform: translateZ(calc(var(--z) + 8px)) !important; }
 #deck:not(:disabled):hover { transform: rotateX(46deg) rotateZ(-7deg); }
 #deck:disabled { cursor: default; }
+#deck-wrap { transition: opacity 0.5s; }
+body.state-table #deck-wrap:has(#deck:disabled) { opacity: 0.45; } /* drawing is over for this turn (dim the wrap: opacity on #deck would flatten its 3D stack) */
 #deck:focus-visible { outline: none; }
 #deck:focus-visible .layer.top { box-shadow: 0 0 0 2px var(--silver); }
 body.can-draw #deck .layer.top::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px rgba(230, 225, 220, 0.0); animation: beckon 2.4s ease-in-out infinite; }
@@ -180,6 +172,7 @@ body.can-draw #deck .layer.top::after { content: ''; position: absolute; inset: 
 #hand .slot .card.settled { transition: transform 0.7s var(--ease); }
 #hand .slot .card.settled.down { transform: rotate(var(--tilt, 0deg)) rotateY(180deg); }
 #hand .slot .card.settled.down:hover { transform: rotate(0deg) translateY(-6px) scale(1.02) rotateY(180deg); }
+#hand .slot .card.down { cursor: pointer; }
 #actions { min-height: 58px; }
 #btn-told { min-width: 260px; }
 

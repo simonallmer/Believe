@@ -136,7 +136,7 @@ body:not(.state-intro) #intro, body.state-intro #table { opacity: 0; visibility:
 .credits { position: absolute; bottom: 20px; left: 0; right: 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 18px; font-size: 11.5px; letter-spacing: 0.08em; color: rgba(230, 225, 220, 0.42); }
 
 /* ---------- 2 · the table ---------- */
-#table { display: grid; grid-template-rows: auto 1fr auto auto; justify-items: center; padding: 70px 20px 22px; gap: 10px; }
+#table { display: grid; grid-template-rows: auto 1fr auto auto auto; justify-items: center; padding: 70px 20px 22px; gap: 10px; }
 #teller { text-align: center; min-height: 64px; }
 #teller h2 { margin: 0; font-family: var(--serif); font-weight: 700; font-size: clamp(24px, 3.6vw, 34px); letter-spacing: 0.06em; }
 #teller h2 em { font-style: normal; color: var(--silver); }
@@ -172,13 +172,28 @@ body.can-draw #deck .layer.top::after { content: ''; position: absolute; inset: 
 #hand .slot .card.settled { transition: transform 0.7s var(--ease); }
 #hand .slot .card.settled.down { transform: rotate(var(--tilt, 0deg)) rotateY(180deg); }
 #hand .slot .card.settled.down:hover { transform: rotate(0deg) translateY(-6px) scale(1.02) rotateY(180deg); }
-#hand .slot .card.down { cursor: pointer; }
+#hand .slot .card.down { cursor: pointer; transform: rotateY(180deg); } /* still face down between the draw and settling in */
 #actions { min-height: 58px; }
+
+/* the computer's story: one line at a time, like someone talking */
+#tale { position: relative; width: min(640px, 100%); text-align: center; cursor: pointer; }
+#tale-lines { max-height: min(34vh, 300px); overflow-y: auto; scrollbar-width: none; padding: 14px 6px 4px;
+    -webkit-mask: linear-gradient(transparent, #000 22px); mask: linear-gradient(transparent, #000 22px); }
+#tale-lines::-webkit-scrollbar { display: none; }
+#tale-lines p { margin: 0 0 9px; font-size: 19px; line-height: 1.42; letter-spacing: 0.01em; color: var(--silver-dim); text-wrap: pretty; transition: color 0.8s; }
+#tale-lines p:last-child { color: var(--silver); }
+#tale-lines p.fresh { animation: say 0.7s var(--ease) both; }
+@keyframes say { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } }
+#tale.talking::after { content: '· · ·'; display: block; font-family: var(--serif); letter-spacing: 0.3em; color: var(--line); animation: think 1.4s ease-in-out infinite; }
+@keyframes think { 50% { opacity: 0.25; } }
+#tale-note { margin: 6px 0 0; font-size: 12px; font-style: italic; letter-spacing: 0.04em; color: rgba(230, 225, 220, 0.4); }
+body.bot-turn #teller-hint { font-size: 14px; }
 #btn-told { min-width: 260px; }
 
 #rail { list-style: none; margin: 0; padding: 8px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; max-width: 980px; }
 #rail li { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 2px 8px; font-family: var(--serif); font-size: 16px; letter-spacing: 0.04em; color: var(--silver-dim); transition: color 0.3s; }
 #rail li.now { color: var(--silver); }
+#rail li.bot > span:nth-child(2) { font-style: italic; }
 #rail li.now::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-top: 1px solid var(--red); border-bottom: 1px solid rgba(200, 16, 46, 0.5); }
 #rail .pile { position: relative; width: 20px; height: 28px; flex: none; }
 #rail .pile i { position: absolute; inset: 0; border-radius: 2px; background: #0b0807 url(../assets/card-back.svg) center / cover; box-shadow: 0 0 0 1px rgba(138, 129, 123, 0.5); }
@@ -200,6 +215,8 @@ body.can-draw #deck .layer.top::after { content: ''; position: absolute; inset: 
 #votes button.b { color: var(--silver); background: rgba(230, 225, 220, 0.06); }
 #votes button.d { color: #ff8f9f; border-color: var(--red); background: var(--red-soft); }
 #votes button.d svg { transform: rotate(180deg); }
+#votes button.bot { cursor: default; border-style: dashed; }
+#votes button.bot span { font-style: italic; }
 .reveal { display: flex; gap: 14px; justify-content: center; }
 .reveal .cta { flex: 1; max-width: 240px; font-size: 16px; padding: 18px 10px; }
 
@@ -215,6 +232,9 @@ body.can-draw #deck .layer.top::after { content: ''; position: absolute; inset: 
 @keyframes stamp { from { transform: scale(1.6); opacity: 0; letter-spacing: 0.4em; } }
 .score-line { margin: 0; font-family: var(--serif); letter-spacing: 0.18em; text-transform: uppercase; font-size: 13px; color: var(--silver-dim); }
 .outcome { margin: 6px 0 14px; font-size: 19px; font-style: italic; }
+.source { margin: -6px 0 14px; font-size: 14.5px; color: var(--silver-dim); letter-spacing: 0.02em; text-wrap: balance; }
+.source a { color: var(--silver); text-underline-offset: 3px; text-decoration-color: var(--line); }
+.source a:hover { color: #fff; }
 .win-box { width: min(760px, 100%); }
 .win-box h2 { margin: 0; font-family: var(--serif); font-size: clamp(32px, 6vw, 52px); letter-spacing: 0.06em; }
 .win-box p { margin: 8px 0 22px; font-style: italic; color: var(--silver-dim); }
@@ -251,6 +271,14 @@ body.demo #menu .demo-only { display: block !important; }
     font-size: 15px; letter-spacing: 0.02em; color: var(--silver-dim); }
 .seat-arcade svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
 .seat-arcade:hover { color: var(--silver); }
+/* the computer's seat: the small screen next to any name turns that seat into the computer */
+.as-bot { width: 30px; height: 30px; flex: none; display: grid; place-items: center; color: var(--silver); opacity: 0.32; transition: opacity 0.2s, color 0.2s; }
+.as-bot svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.as-bot:hover { opacity: 0.8; }
+.as-bot.on { opacity: 1; color: #fff; filter: drop-shadow(0 0 6px rgba(230, 225, 220, 0.35)); }
+#names li.empty .as-bot { opacity: 0.2; }
+#names li.empty .as-bot:hover { opacity: 0.8; }
+.bot-seat { flex: 1; min-width: 0; padding: 10px 0; font-family: var(--serif); font-size: 18px; font-style: italic; letter-spacing: 0.02em; color: var(--silver); }
 .arcade-box { width: min(460px, 100%); text-align: center; display: flex; flex-direction: column; gap: 16px; }
 .arcade-box .sub { margin: 0; color: var(--silver-dim); font-style: italic; text-wrap: balance; }
 .perks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; }
@@ -288,6 +316,9 @@ body.demo #menu .demo-only { display: block !important; }
     #deck { --card-w: 92px; width: 92px; }
     #hand { min-height: calc(var(--card-w) * 1.4); gap: 8px; }
     #btn-told { min-width: 220px; }
+    #tale-lines { max-height: 30vh; padding-top: 10px; }
+    #tale-lines p { font-size: 16.5px; margin-bottom: 7px; }
+    body.telling #deck-wrap { display: none; } /* the computer has drawn: room for its story */
     #rail { gap: 6px 14px; }
     #rail li { font-size: 14px; }
     .sheet { padding: 24px 14px 22px; gap: 12px; }

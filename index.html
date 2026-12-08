@@ -66,6 +66,11 @@
             </div>
             <div id="hand"></div>
         </div>
+        <!-- the computer's story, line by line -->
+        <div id="tale" hidden>
+            <div id="tale-lines" aria-live="polite"></div>
+            <p id="tale-note" data-t="storiesEnglish" hidden></p>
+        </div>
         <div id="actions">
             <button class="cta" id="btn-told" data-t="told" disabled></button>
         </div>
@@ -79,9 +84,12 @@
         <p class="sub" data-t="voteHint"></p>
         <ul id="votes"></ul>
         <h3 class="deco" id="ask-truth"></h3>
-        <div class="reveal">
+        <div class="reveal" id="reveal-human">
             <button class="cta truth" id="btn-truth" data-t="truth"></button>
             <button class="cta lie" id="btn-lie" data-t="lie"></button>
+        </div>
+        <div class="reveal" id="reveal-bot" hidden>
+            <button class="cta" id="btn-reveal" data-t="reveal"></button>
         </div>
     </section>
 
@@ -90,6 +98,7 @@
             <p class="verdict-word" id="result-word"></p>
             <p class="score-line" id="result-fooled"></p>
             <p class="outcome" id="result-outcome"></p>
+            <p class="source" id="result-source" hidden></p>
             <button class="cta" id="btn-next"></button>
         </div>
     </section>
@@ -148,6 +157,7 @@
     <script src="src/edition.js" charset="utf-8"></script>
     <script src="src/cards.js" charset="utf-8"></script>
     <script src="src/patterns.js" charset="utf-8"></script>
+    <script src="src/stories.js" charset="utf-8"></script>
     <script src="src/i18n.js" charset="utf-8"></script>
     <script src="src/main.js" charset="utf-8"></script>
 </body>

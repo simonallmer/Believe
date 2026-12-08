@@ -4,7 +4,10 @@
 // draw face down (tap the deck, up to three times) → turn the cards over one by one, before or while telling
 // → one sheet for the vote and the truth → next. Turning the first card over ends the drawing.
 
-// DEMO (edition.js), CARDS (cards.js), PATTERN_SIZE (patterns.js), LANGS and TEXT (i18n.js) are loaded before this file.
+// The computer can take a seat. It has no life to tell about, so it tells cases from its library
+// (STORIES, built from "Believe Computer Stories.md"): true ones you can look up afterwards, and made-up ones.
+
+// DEMO (edition.js), CARDS (cards.js), PATTERN_SIZE (patterns.js), STORIES (stories.js), LANGS and TEXT (i18n.js) are loaded before this file.
 (() => {
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -12,7 +15,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const MAX_PLAYERS = DEMO ? 4 : 8; // Free Play (the DEMO edition) seats four; Arcade seats eight
 const MIN_PLAYERS = 2;
 const MAX_HAND = 3;
-const KEY = { lang: 'believe.v2.lang', names: 'believe.v2.names', target: 'believe.v2.target', game: 'believe.v2.game' };
+const KEY = { lang: 'believe.v2.lang', names: 'believe.v2.names', target: 'believe.v2.target', game: 'believe.v2.game', bot: 'believe.v2.botSeat', heard: 'believe.v2.heard' };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- language ----------
@@ -34,9 +37,20 @@ let game = JSON.parse(localStorage.getItem(KEY.game) || 'null');
 if (names.length > MAX_PLAYERS) names = names.slice(0, MAX_PLAYERS);
 if (game && game.players.length > MAX_PLAYERS) game = null; // a bigger table saved by the full edition
 if (game && !game.up) game.up = game.hand.slice(); // saved before cards were turned one by one
-// game = { players:[{name, won:[id]}], target, deck:[id], discard:[id], teller, hand:[id], up:[id] (turned over), phase, votes:{i:'b'|'d'}, history:[json], last }
+let botSeat = +(localStorage.getItem(KEY.bot) ?? -1); // which seat is the computer, or -1
+if (!(botSeat >= 0 && botSeat < names.length)) botSeat = -1;
+// game = { players:[{name, won:[id], bot?}], target, deck:[id], discard:[id], teller, hand:[id], up:[id] (turned over), phase, votes:{i:'b'|'d'},
+//          tale:{id, shown} (the computer's story this turn), pair (a second card the computer has a story for, or 0), history:[json], last, winner }
 
 const save = () => localStorage.setItem(KEY.game, JSON.stringify(game));
+
+// ---------- who is at the table ----------
+const isBot = (i) => !!game?.players[i]?.bot;
+const botAt = () => game.players.findIndex((p) => p.bot);
+const humans = () => game.players.map((_, i) => i).filter((i) => !isBot(i));
+const solo = () => !!game && botAt() >= 0 && humans().length === 1; // one player against the computer: only the computer tells
+const pname = (p) => (p.bot ? t('computer') : p.name);
+const isPhantom = (id) => CARDS[id - 1].key === 'phantom';
 
 function shuffle(a) {
     for (let i = a.length - 1; i > 0; i--) {
@@ -47,8 +61,9 @@ function shuffle(a) {
 }
 
 function newGame(list) {
+    // list: [{name, bot?}]
     game = {
-        players: list.map((name) => ({ name, won: [] })),
+        players: list.map(({ name, bot }) => (bot ? { name: '', won: [], bot: true } : { name, won: [] })),
         target,
         deck: shuffle(CARDS.map((c) => c.id)),
         discard: [],
@@ -60,6 +75,7 @@ function newGame(list) {
         history: [],
         last: null,
     };
+    if (solo()) game.teller = botAt();
     save();
 }
 
@@ -118,21 +134,38 @@ function setLang(l) {
 }
 
 // ---------- 1 · intro: names, always one empty seat ----------
+// Every seat is a player by default; the small screen next to a name turns that seat into the computer (one at a time).
 function renderNames(focusLast) {
     const list = $('#names');
     const rows = names.slice(0, MAX_PLAYERS);
-    const html = rows.map((n, i) => `<li><input value="${esc(n)}" data-i="${i}" maxlength="18" aria-label="${esc(t('players'))} ${i + 1}"><button type="button" class="remove" data-i="${i}" aria-label="${esc(t('removePlayer'))}">×</button></li>`);
-    if (rows.length < MAX_PLAYERS) html.push(`<li class="empty"><input data-i="new" maxlength="18" placeholder="${esc(t('addPlayer'))}" aria-label="${esc(t('addPlayer'))}"><button type="button" class="remove" tabindex="-1">×</button></li>`);
+    const toggle = (i, on) => `<button type="button" class="as-bot${on ? ' on' : ''}" data-bot="${i}" aria-pressed="${on}" title="${esc(t('asComputer'))}" aria-label="${esc(t('asComputer'))}">${CHIP}</button>`;
+    const html = rows.map((n, i) => i === botSeat
+        ? `<li class="bot"><span class="bot-seat">${esc(t('computer'))}</span>${toggle(i, true)}<button type="button" class="remove" data-i="${i}" aria-label="${esc(t('removePlayer'))}">×</button></li>`
+        : `<li><input value="${esc(n)}" data-i="${i}" maxlength="18" aria-label="${esc(t('players'))} ${i + 1}">${toggle(i, false)}<button type="button" class="remove" data-i="${i}" aria-label="${esc(t('removePlayer'))}">×</button></li>`);
+    if (rows.length < MAX_PLAYERS) html.push(`<li class="empty"><input data-i="new" maxlength="18" placeholder="${esc(t('addPlayer'))}" aria-label="${esc(t('addPlayer'))}">${toggle('new', false)}<button type="button" class="remove" tabindex="-1">×</button></li>`);
     else if (DEMO) html.push(`<li class="locked"><button type="button" class="seat-arcade">${LOCK}<span>${esc(t('seatLocked'))}</span></button></li>`);
     list.innerHTML = html.join('');
     if (focusLast) $('input[data-i="new"]', list)?.focus();
-    $('#btn-start').disabled = cleanNames().length < MIN_PLAYERS;
-    $('#btn-start').title = cleanNames().length < MIN_PLAYERS ? t('needPlayers') : '';
+    updateStart();
     $('#btn-resume').hidden = !(game && game.phase !== 'over');
 }
-const cleanNames = () => names.slice(0, MAX_PLAYERS).map((n) => n.trim()).filter(Boolean);
+// who sits down: named players and the computer, in seat order
+const seatList = () => names.slice(0, MAX_PLAYERS).map((n, i) => (i === botSeat ? { bot: true } : { name: n.trim() })).filter((s) => s.bot || s.name);
+const tableReady = () => { const s = seatList(); return s.length >= MIN_PLAYERS && s.some((p) => !p.bot); };
+function updateStart() {
+    $('#btn-start').disabled = !tableReady();
+    $('#btn-start').title = tableReady() ? '' : t('needPlayers');
+}
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
-const saveNames = () => localStorage.setItem(KEY.names, JSON.stringify(names));
+const CHIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H4z M9 20h6 M12 16v4 M8 10.5h2 M14 10.5h2"/></svg>'; // the computer: a small screen
+const saveNames = () => { localStorage.setItem(KEY.names, JSON.stringify(names)); localStorage.setItem(KEY.bot, botSeat); };
+function dropSeat(i) {
+    names.splice(i, 1);
+    if (botSeat === i) botSeat = -1;
+    else if (botSeat > i) botSeat--;
+    saveNames();
+    renderNames(false);
+}
 
 $('#names').addEventListener('input', (e) => {
     const inp = e.target;
@@ -149,21 +182,18 @@ $('#names').addEventListener('input', (e) => {
     }
     names[+inp.dataset.i] = inp.value;
     saveNames();
-    $('#btn-start').disabled = cleanNames().length < MIN_PLAYERS;
+    updateStart();
 });
 $('#names').addEventListener('focusout', (e) => {
-    // an emptied seat closes up when you leave it
+    // an emptied seat closes up when you leave it (unless you are turning it into the computer)
     const inp = e.target;
     if (inp.dataset.i !== 'new' && inp.dataset.i !== undefined && !inp.value.trim()) {
-        setTimeout(() => {
-            names.splice(+inp.dataset.i, 1);
-            saveNames();
-            renderNames(false);
-        });
+        if (e.relatedTarget?.closest?.(`[data-bot="${inp.dataset.i}"]`)) return;
+        setTimeout(() => { if (+inp.dataset.i !== botSeat) dropSeat(+inp.dataset.i); });
     }
 });
 $('#names').addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
+    if (e.key !== 'Enter' || !e.target.matches('input')) return;
     e.preventDefault();
     const inputs = $$('#names input');
     const i = inputs.indexOf(e.target);
@@ -172,20 +202,32 @@ $('#names').addEventListener('keydown', (e) => {
 });
 $('#names').addEventListener('click', (e) => {
     if (e.target.closest('.seat-arcade')) { openArcade(); return; }
+    const tog = e.target.closest('[data-bot]');
+    if (tog) {
+        const i = tog.dataset.bot;
+        if (i === 'new') { names.push(''); botSeat = names.length - 1; } // the empty seat becomes the computer
+        else if (+i === botSeat) botSeat = -1; // back to a player: the name typed before is still there
+        else botSeat = +i; // only one computer: it moves to this seat
+        saveNames();
+        renderNames(false);
+        const back = i !== 'new' && botSeat === -1 && $(`#names input[data-i="${i}"]`);
+        if (back && !back.value.trim()) back.focus();
+        return;
+    }
     const b = e.target.closest('.remove');
     if (!b || b.dataset.i === undefined) return;
-    names.splice(+b.dataset.i, 1);
-    saveNames();
-    renderNames(false);
+    dropSeat(+b.dataset.i);
 });
 $('#target-down').onclick = () => { target = Math.max(3, target - 1); localStorage.setItem(KEY.target, target); applyText(); };
 $('#target-up').onclick = () => { target = Math.min(25, target + 1); localStorage.setItem(KEY.target, target); applyText(); };
 
 function start() {
-    names = cleanNames();
+    if (!tableReady()) return;
+    const seats = seatList();
+    names = seats.map((s) => (s.bot ? '' : s.name));
+    botSeat = seats.findIndex((s) => s.bot);
     saveNames();
-    if (names.length < MIN_PLAYERS) return;
-    newGame(names);
+    newGame(seats);
     enterTable();
 }
 $('#setup').addEventListener('submit', (e) => { e.preventDefault(); start(); });
@@ -203,27 +245,32 @@ function enterTable() {
 
 function renderTable(full) {
     const p = game.players[game.teller];
-    $('#teller-name').innerHTML = esc(t('tells', { name: '\u0000' })).replace('\u0000', `<em>${esc(p.name)}</em>`);
+    const bot = isBot(game.teller);
+    $('#teller-name').innerHTML = esc(t('tells', { name: '\u0000' })).replace('\u0000', `<em>${esc(pname(p))}</em>`);
+    document.body.classList.toggle('bot-turn', bot);
     renderHint();
     renderDeck();
-    if (full) renderHand();
+    if (full) { renderHand(); renderTale(false); }
     renderRail();
-    $('#btn-told').disabled = game.hand.length === 0 || game.phase !== 'draw';
+    $('#btn-told').textContent = t(bot ? 'toVote' : 'told');
+    $('#btn-told').disabled = game.hand.length === 0 || game.phase !== 'draw' || (bot && !taleDone());
     $('#m-undo').disabled = !game.history.length;
+    if (bot) botStep();
 }
 
 function renderHint() {
     const h = $('#teller-hint');
     const n = game.hand.length;
     const up = game.up.length;
-    const phantomUp = game.up.some((id) => CARDS[id - 1].key === 'phantom'); // only a turned card tells the table
+    const phantomUp = game.up.some(isPhantom); // only a turned card tells the table
     h.className = '';
     if (game.phase !== 'draw') h.textContent = '';
+    else if (isBot(game.teller)) h.textContent = t(!game.tale ? 'hintBotDraw' : taleDone() ? 'hintBotDone' : 'hintBotTell');
     else if (n === 0) h.textContent = t('hintDraw');
     else if (phantomUp) { h.textContent = t('phantom'); h.className = 'phantom'; }
     else if (up === 0) h.textContent = n < MAX_HAND ? t('hintMore') : t('hintFull');
     else h.textContent = up < n ? t('hintTurn') : t('hintTell');
-    document.body.classList.toggle('can-draw', game.phase === 'draw' && n === 0);
+    document.body.classList.toggle('can-draw', game.phase === 'draw' && n === 0 && !isBot(game.teller));
 }
 
 function renderDeck() {
@@ -258,8 +305,8 @@ function renderHand() {
     markSlots();
 }
 
-// cards come face down; turning the first one over ends the drawing
-const canDraw = () => !!game && game.phase === 'draw' && game.hand.length < MAX_HAND && game.up.length === 0;
+// cards come face down; turning the first one over ends the drawing. The computer draws for itself.
+const canDraw = () => !!game && game.phase === 'draw' && game.hand.length < MAX_HAND && game.up.length === 0 && !isBot(game.teller);
 const buzz = (ms) => { if (navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(ms); }; // a small tick on phones that have it
 
 function turnOver(card, delay = 0) {
@@ -283,19 +330,19 @@ function turnAll() {
 function markSlots() {
     const slots = $$('#hand .slot');
     slots.forEach((s, i) => s.classList.toggle('future', i > game.hand.length));
-    $('#hand').classList.toggle('full', game.phase !== 'draw' || game.hand.length === MAX_HAND);
+    $('#hand').classList.toggle('full', game.phase !== 'draw' || game.hand.length === MAX_HAND || !!game.tale);
 }
 
 function renderRail() {
     $('#rail').innerHTML = game.players.map((p, i) => {
         const n = p.won.length;
         const piles = n ? [0, 1, 2].slice(0, Math.min(3, n)).map((k) => `<i style="transform:translate(${k * 2}px,${-k * 2}px)"></i>`).join('') : '<i></i>';
-        return `<li class="${i === game.teller ? 'now' : ''}" data-i="${i}"><span class="pile ${n ? '' : 'empty'}">${piles}</span><span>${esc(p.name)}</span><span class="count">${n}</span></li>`;
+        return `<li class="${i === game.teller ? 'now' : ''} ${p.bot ? 'bot' : ''}" data-i="${i}"><span class="pile ${n ? '' : 'empty'}">${piles}</span><span>${esc(pname(p))}</span><span class="count">${n}</span></li>`;
     }).join('');
 }
 
-function draw() {
-    if (!canDraw()) return;
+function draw(forBot = false) {
+    if (forBot ? !(game.phase === 'draw' && game.hand.length < MAX_HAND) : !canDraw()) return;
     if (!game.deck.length) { game.deck = shuffle(game.discard); game.discard = []; }
     if (!game.deck.length) return;
     const from = $('#deck .layer.top').getBoundingClientRect();
@@ -311,8 +358,8 @@ function draw() {
     markSlots();
     renderDeck();
     renderHint();
-    $('#btn-told').disabled = false;
-    buzz(8);
+    $('#btn-told').disabled = forBot;
+    if (!forBot) buzz(8);
 
     const to = slot.getBoundingClientRect();
     const dx = from.left + from.width / 2 - (to.left + to.width / 2);
@@ -324,14 +371,21 @@ function draw() {
         { transform: `translate(${dx}px, ${dy}px) scale(${s}) rotateX(50deg) rotateZ(-9deg) rotateY(180deg)`, easing: 'cubic-bezier(0.3, 0.5, 0.5, 1)' },
         { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 80}px) scale(${(s + 1.25) / 2}) rotateX(14deg) rotateZ(-4deg) rotateY(180deg)`, offset: 0.45, easing: 'cubic-bezier(0.35, 0, 0.2, 1)' },
         { transform: 'rotateY(180deg)' },
-    ], { duration: 900 }).finished.then(() => card.classList.add('settled'));
+    ], { duration: 900 }).finished.then(() => {
+        // settle without a transition: some browsers would otherwise animate from face up back to face down
+        card.style.transition = 'none';
+        card.classList.add('settled');
+        void card.offsetWidth;
+        card.style.transition = '';
+    });
 }
-$('#deck').addEventListener('click', draw);
+$('#deck').addEventListener('click', () => draw());
 
 $('#hand').addEventListener('click', (e) => {
     const c = e.target.closest('.card');
     if (!c) return;
     if (c.classList.contains('down')) {
+        if (isBot(game.teller)) return; // the computer turns its own cards
         // tap a face-down card: turn it over for everyone; from now on nobody draws
         game.up.push(+c.dataset.id);
         save();
@@ -349,15 +403,135 @@ $('#hand').addEventListener('click', (e) => {
 });
 $('#zoom').addEventListener('click', () => { $('#zoom').hidden = true; });
 
+// ---------- the computer's turn ----------
+// It draws one card (a Phantom is its free point: it turns it and draws again), sometimes a second card
+// when it has a story for that pair, turns its cards, then tells the story line by line, like someone talking.
+let botTimer = null;
+const stopBot = () => { clearTimeout(botTimer); botTimer = null; };
+const later = (fn, ms) => { stopBot(); botTimer = setTimeout(fn, reduced ? Math.min(ms, 250) : ms); };
+const storyKey = (ids) => ids.slice().sort((a, b) => a - b).join('+');
+const taleStory = () => game.tale && STORIES.find((s) => s.id === game.tale.id);
+const taleDone = () => { const s = taleStory(); return !!s && game.tale.shown >= s.lines.length; };
+const heard = () => JSON.parse(localStorage.getItem(KEY.heard) || '[]');
+
+function botStep() {
+    stopBot();
+    if (!game || game.phase !== 'draw' || !isBot(game.teller) || !document.body.classList.contains('state-table')) return;
+    if (game.tale) { if (!taleDone()) later(tellOn, 900); return; }
+    const hand = game.hand;
+    const down = hand.filter((id) => !game.up.includes(id));
+    const real = hand.filter((id) => !isPhantom(id));
+    // a Phantom that just landed: turn it over, it's the free point
+    const phantomDown = down.find(isPhantom);
+    if (phantomDown) { later(() => botTurn([phantomDown]), 500); return; }
+    if (!real.length && !(game.deck.length + game.discard.length)) {
+        // nothing left to draw: Phantoms are still free points, and the turn passes
+        game.players[game.teller].won.push(...hand);
+        later(nextTurn, 600);
+        return;
+    }
+    if (!real.length) { later(botDraw, hand.length ? 700 : 1000); return; }
+    if (game.pair === undefined) { game.pair = choosePair(real[0]); save(); }
+    if (game.pair && !hand.includes(game.pair)) { later(() => botDraw(game.pair), 700); return; }
+    if (down.length) { later(() => botTurn(down), 600); return; }
+    game.tale = { id: pickStory(real), shown: 0 };
+    save();
+    renderTale(false);
+    renderTable(false);
+}
+
+function botDraw(want) {
+    if (want) {
+        // the second card of a pair it knows a story for
+        const k = game.deck.indexOf(want);
+        if (k >= 0) game.deck.push(...game.deck.splice(k, 1));
+        else { game.pair = 0; save(); botStep(); return; }
+    } else if (game.hand.length === MAX_HAND - 1 && !game.deck.length) {
+        game.deck = shuffle(game.discard); game.discard = [];
+    }
+    if (!want && game.hand.length === MAX_HAND - 1) {
+        // last slot and only Phantoms so far: it needs a card to tell about
+        const k = game.deck.map(isPhantom).lastIndexOf(false);
+        if (k >= 0) game.deck.push(...game.deck.splice(k, 1));
+    }
+    draw(true);
+    later(botStep, reduced ? 100 : 1000);
+}
+
+function botTurn(ids) {
+    ids.forEach((id, k) => {
+        if (!game.up.includes(id)) game.up.push(id);
+        const c = $(`#hand .card[data-id="${id}"]`);
+        if (c) turnOver(c, 160 * k);
+    });
+    save();
+    renderHint();
+    later(botStep, 700 + 160 * ids.length);
+}
+
+function choosePair(a) {
+    // only when it has a story for the pair, and the second card is still in the deck; then half the time
+    if (game.hand.length >= MAX_HAND) return 0;
+    const others = [...new Set(STORIES.filter((s) => s.cards.length === 2 && s.cards.includes(a)).map((s) => s.cards.find((id) => id !== a)))]
+        .filter((id) => game.deck.includes(id));
+    return others.length && Math.random() < 0.5 ? others[Math.floor(Math.random() * others.length)] : 0;
+}
+
+function pickStory(real) {
+    let pool = STORIES.filter((s) => s.cards.join('+') === storyKey(real));
+    if (!pool.length) pool = STORIES.filter((s) => s.cards.length === 1 && real.includes(s.cards[0]));
+    const old = heard();
+    let fresh = pool.filter((s) => !old.includes(s.id));
+    if (!fresh.length) {
+        // heard them all for this card: start over
+        localStorage.setItem(KEY.heard, JSON.stringify(old.filter((id) => !pool.some((s) => s.id === id))));
+        fresh = pool;
+    }
+    const truth = Math.random() < 0.5; // true or made up, half and half
+    const side = fresh.filter((s) => s.truth === truth);
+    const from = side.length ? side : fresh;
+    return from[Math.floor(Math.random() * from.length)].id;
+}
+
+function tellOn() {
+    // one more line; the next follows after about the time it takes to read this one
+    stopBot();
+    const s = taleStory();
+    if (!s || game.phase !== 'draw' || taleDone()) return;
+    game.tale.shown++;
+    save();
+    renderTale(true);
+    if (taleDone()) { renderTable(false); return; }
+    const said = s.lines[game.tale.shown - 1];
+    later(tellOn, Math.min(7000, 1100 + said.length * 48));
+}
+
+function renderTale(fresh) {
+    const box = $('#tale');
+    const s = isBot(game.teller) && taleStory();
+    box.hidden = !s;
+    document.body.classList.toggle('telling', !!s);
+    markSlots();
+    if (!s) return;
+    const lines = s.lines.slice(0, game.tale.shown);
+    $('#tale-lines').innerHTML = lines.map((l, i) => `<p class="${fresh && i === lines.length - 1 ? 'fresh' : ''}">${esc(l)}</p>`).join('');
+    box.classList.toggle('talking', !taleDone());
+    $('#tale-note').hidden = lang === 'en';
+    $('#tale-lines').scrollTop = 1e6;
+}
+// tap the story to hurry it along
+$('#tale').addEventListener('click', () => { if (game && game.tale && !taleDone()) tellOn(); });
+
 // ---------- 3 · the verdict ----------
 const THUMB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 10.5V20H4v-9.5zM7.5 10.5 11.2 3.6c1.4 0 2.4 1.1 2 2.6L12.4 9.5h5.9c1.2 0 2.1 1.1 1.8 2.3l-1.5 6.6c-.2.9-1 1.6-2 1.6H7.5"/></svg>';
 
 $('#btn-told').onclick = () => {
     if (!game.hand.length) return;
+    if (isBot(game.teller) && !taleDone()) return;
+    stopBot();
     game.phase = 'vote';
     game.votes = {};
-    listeners().forEach((i) => { game.votes[i] = 'b'; });
-    save();
+    listeners().forEach((i) => { game.votes[i] = isBot(i) ? (Math.random() < 0.5 ? 'd' : 'b') : 'b'; }); // the computer listens too: its vote is a coin it won't take back
     game.up = game.hand.slice();
     save();
     renderTable(false);
@@ -367,20 +541,24 @@ $('#btn-told').onclick = () => {
 };
 
 function openVerdict() {
+    const bot = isBot(game.teller);
     renderVotes();
-    $('#ask-truth').textContent = t('askTruth', { name: game.players[game.teller].name });
+    $('#ask-truth').textContent = bot ? t('askBot') : t('askTruth', { name: pname(game.players[game.teller]) });
+    $('#reveal-human').hidden = bot;
+    $('#reveal-bot').hidden = !bot;
     $('#verdict').hidden = false;
 }
 
 function renderVotes() {
     $('#votes').innerHTML = listeners().map((i) => {
         const v = game.votes[i] || 'b';
-        return `<li><button type="button" class="${v}" data-i="${i}" aria-pressed="${v === 'd'}">${THUMB}<span>${esc(game.players[i].name)}</span><small>${esc(t(v === 'b' ? 'believes' : 'doubts'))}</small></button></li>`;
+        const bot = isBot(i);
+        return `<li><button type="button" class="${v}${bot ? ' bot' : ''}" data-i="${i}" aria-pressed="${v === 'd'}"${bot ? ' disabled' : ''}>${THUMB}<span>${esc(pname(game.players[i]))}</span><small>${esc(t(v === 'b' ? 'believes' : 'doubts'))}</small></button></li>`;
     }).join('');
 }
 $('#votes').addEventListener('click', (e) => {
     const b = e.target.closest('button');
-    if (!b) return;
+    if (!b || b.disabled) return;
     const i = +b.dataset.i;
     game.votes[i] = game.votes[i] === 'd' ? 'b' : 'd';
     save();
@@ -402,31 +580,36 @@ function reveal(truth) {
     game.history.push(JSON.stringify({ ...game, history: [] }));
     if (game.history.length > 12) game.history.shift();
     const cards = game.hand.slice();
-    const teller = game.players[game.teller];
-    if (kept) teller.won.push(...cards);
+    // fooled at least half: the storyteller keeps the cards. Against the computer alone, seeing through it wins them instead.
+    const to = kept ? game.teller : solo() ? humans()[0] : -1;
+    if (to >= 0) game.players[to].won.push(...cards);
     else game.discard.push(...cards);
-    game.last = { truth, fooled, of: ls.length, kept, cards };
-    game.phase = teller.won.length >= game.target ? 'over' : 'result';
+    const tale = taleStory();
+    if (tale) localStorage.setItem(KEY.heard, JSON.stringify([...new Set([...heard(), tale.id])]));
+    game.last = { truth, fooled, of: ls.length, kept, to, cards, tale: tale ? tale.id : null };
+    game.winner = to >= 0 && game.players[to].won.length >= game.target ? to : null;
+    game.phase = game.winner !== null ? 'over' : 'result';
     save();
     $('#verdict').hidden = true;
-    flyAway(cards, kept).then(() => {
+    flyAway(cards, to).then(() => {
         renderRail();
-        if (kept) $(`#rail li[data-i="${game.teller}"] .count`)?.classList.add('bump');
+        if (to >= 0) $(`#rail li[data-i="${to}"] .count`)?.classList.add('bump');
         if (game.phase === 'over') showWin();
         else showResult(true);
     });
 }
 $('#btn-truth').onclick = () => reveal(true);
 $('#btn-lie').onclick = () => reveal(false);
+$('#btn-reveal').onclick = () => { const s = taleStory(); if (s) reveal(s.truth); };
 
-function flyAway(ids, kept) {
+function flyAway(ids, to) {
     const cards = $$('#hand .card');
     if (reduced || !cards.length) return Promise.resolve();
-    const dest = $(`#rail li[data-i="${game.teller}"] .pile`)?.getBoundingClientRect();
+    const dest = to >= 0 && $(`#rail li[data-i="${to}"] .pile`)?.getBoundingClientRect();
     const anims = cards.map((c, k) => {
         const r = c.getBoundingClientRect();
         let frames;
-        if (kept && dest) {
+        if (dest) {
             const dx = dest.left + dest.width / 2 - (r.left + r.width / 2);
             const dy = dest.top + dest.height / 2 - (r.top + r.height / 2);
             const s = dest.width / r.width;
@@ -434,10 +617,12 @@ function flyAway(ids, kept) {
         } else {
             frames = [{ transform: 'none' }, { transform: `translateY(40px) rotate(${(k - 1) * 9}deg) scale(0.92)`, opacity: 0 }];
         }
-        return c.animate(frames, { duration: kept ? 760 : 620, delay: k * 90, easing: 'cubic-bezier(0.5, 0, 0.3, 1)', fill: 'forwards' }).finished;
+        return c.animate(frames, { duration: dest ? 760 : 620, delay: k * 90, easing: 'cubic-bezier(0.5, 0, 0.3, 1)', fill: 'forwards' }).finished;
     });
     return Promise.all(anims);
 }
+
+const wiki = (title) => 'https://en.wikipedia.org/wiki/' + encodeURIComponent(title.replace(/ /g, '_'));
 
 function showResult(fresh) {
     const r = game.last;
@@ -445,26 +630,41 @@ function showResult(fresh) {
     word.className = 'verdict-word' + (r.truth ? '' : ' lie');
     word.textContent = r.truth ? t('wasTrue') : t('wasLie');
     $('#result-fooled').textContent = t('fooled', { k: r.fooled, n: r.of });
-    $('#result-outcome').textContent = r.kept ? t('keeps', { name: game.players[game.teller].name, n: r.cards.length }) : t('caught');
-    const nextName = game.players[(game.teller + 1) % game.players.length].name;
-    $('#btn-next').textContent = t('next', { name: nextName });
+    const teller = game.players[game.teller];
+    const to = r.to ?? (r.kept ? game.teller : -1); // saved before the computer could hand cards to a solo player
+    $('#result-outcome').textContent = r.kept ? t('keeps', { name: pname(teller), n: r.cards.length })
+        : to >= 0 ? t('sawThrough', { name: pname(game.players[to]), n: r.cards.length }) : t('caught');
+    // the computer's story: where to read the true ones
+    const src = $('#result-source');
+    const tale = r.tale && STORIES.find((s) => s.id === r.tale);
+    src.hidden = !tale;
+    if (tale) {
+        src.innerHTML = tale.truth
+            ? `${esc(t('readMore'))} <a href="${wiki(tale.source)}" target="_blank" rel="noopener">${esc(tale.source)}</a>`
+            : esc(t('madeUp'));
+    }
+    $('#btn-next').textContent = solo() ? t('nextStory') : t('next', { name: pname(game.players[(game.teller + 1) % game.players.length]) });
     $('#result').hidden = false;
     if (!fresh) $$('#hand .card').forEach((c) => { c.style.opacity = 0; });
 }
 
-$('#btn-next').onclick = () => {
+function nextTurn() {
     $('#result').hidden = true;
-    game.teller = (game.teller + 1) % game.players.length;
+    if (!solo()) game.teller = (game.teller + 1) % game.players.length;
     game.hand = [];
     game.up = [];
     game.votes = {};
+    delete game.tale;
+    delete game.pair;
     game.phase = 'draw';
     save();
     renderTable(true);
-};
+}
+$('#btn-next').onclick = nextTurn;
 
 function undo() {
     if (!game.history.length) return;
+    stopBot();
     const history = game.history.slice(0, -1);
     game = { ...JSON.parse(game.history[game.history.length - 1]), history };
     game.phase = 'vote';
@@ -478,9 +678,9 @@ function undo() {
 
 // ---------- the end ----------
 function showWin() {
-    const p = game.players[game.teller];
-    $('#win-name').textContent = t('wins', { name: p.name });
-    $('#win-line').textContent = t('winLine', { n: p.won.length });
+    const p = game.players[game.winner ?? game.teller];
+    $('#win-name').textContent = t('wins', { name: pname(p) });
+    $('#win-line').textContent = t(solo() && !p.bot ? 'winSolo' : 'winLine', { n: p.won.length });
     const box = $('#win-cards');
     box.innerHTML = '';
     p.won.forEach((id, k) => {
@@ -491,11 +691,12 @@ function showWin() {
     $('#win').hidden = false;
 }
 $('#btn-again').onclick = () => {
-    newGame(game.players.map((p) => p.name));
+    newGame(game.players.map(({ name, bot }) => ({ name, bot })));
     closeAll();
     renderTable(true);
 };
 $('#btn-newplayers').onclick = () => {
+    stopBot();
     game = null;
     localStorage.removeItem(KEY.game);
     closeAll();
@@ -520,6 +721,7 @@ document.addEventListener('click', (e) => { if (!$('#menu').hidden && !e.target.
 $('#m-undo').onclick = () => { $('#menu').hidden = true; undo(); };
 function home() {
     // back to the front door; the game stays saved behind "Continue the game"
+    stopBot();
     closeAll();
     setState('intro');
     renderNames(false);

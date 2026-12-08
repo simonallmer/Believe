@@ -531,7 +531,8 @@ $('#btn-told').onclick = () => {
     stopBot();
     game.phase = 'vote';
     game.votes = {};
-    listeners().forEach((i) => { game.votes[i] = isBot(i) ? (Math.random() < 0.5 ? 'd' : 'b') : 'b'; }); // the computer listens too: its vote is a coin it won't take back
+    listeners().forEach((i) => { game.votes[i] = isBot(i) ? (Math.random() < 0.5 ? 'd' : 'b') : 'b'; }); // the computer listens too: a coin it won't take back
+    followVote();
     game.up = game.hand.slice();
     save();
     renderTable(false);
@@ -549,11 +550,26 @@ function openVerdict() {
     $('#verdict').hidden = false;
 }
 
+// With one other listener, a coin would decide half the rounds (half the votes is enough to keep the cards),
+// so the computer goes with that player. With two or more other listeners it votes at random.
+function follows() {
+    const ls = listeners();
+    const people = ls.filter((i) => !isBot(i));
+    return ls.some(isBot) && people.length === 1 ? people[0] : -1;
+}
+function followVote() {
+    const who = follows();
+    if (who >= 0) game.votes[botAt()] = game.votes[who] || 'b';
+}
+
 function renderVotes() {
+    followVote();
+    const who = follows();
     $('#votes').innerHTML = listeners().map((i) => {
         const v = game.votes[i] || 'b';
         const bot = isBot(i);
-        return `<li><button type="button" class="${v}${bot ? ' bot' : ''}" data-i="${i}" aria-pressed="${v === 'd'}"${bot ? ' disabled' : ''}>${THUMB}<span>${esc(pname(game.players[i]))}</span><small>${esc(t(v === 'b' ? 'believes' : 'doubts'))}</small></button></li>`;
+        const note = bot && who >= 0 ? t('goesWith', { name: pname(game.players[who]) }) : t(v === 'b' ? 'believes' : 'doubts');
+        return `<li><button type="button" class="${v}${bot ? ' bot' : ''}" data-i="${i}" aria-pressed="${v === 'd'}"${bot ? ' disabled' : ''}>${THUMB}<span>${esc(pname(game.players[i]))}</span><small>${esc(note)}</small></button></li>`;
     }).join('');
 }
 $('#votes').addEventListener('click', (e) => {
@@ -574,6 +590,7 @@ $('#verdict-close').onclick = () => {
 };
 
 function reveal(truth) {
+    followVote();
     const ls = listeners();
     const fooled = ls.filter((i) => (truth ? game.votes[i] === 'd' : game.votes[i] !== 'd')).length;
     const kept = fooled * 2 >= ls.length;
@@ -613,11 +630,14 @@ function flyAway(ids, to) {
             const dx = dest.left + dest.width / 2 - (r.left + r.width / 2);
             const dy = dest.top + dest.height / 2 - (r.top + r.height / 2);
             const s = dest.width / r.width;
-            frames = [{ transform: 'none' }, { transform: `translate(${dx * 0.3}px, ${dy * 0.3 - 40}px) scale(0.8)`, offset: 0.35 }, { transform: `translate(${dx}px, ${dy}px) scale(${s})`, opacity: 0.2 }];
+            frames = [{ transform: 'none' }, { transform: `translate(${dx * 0.3}px, ${dy * 0.3 - 40}px) scale(0.8)`, offset: 0.35 }, { transform: `translate(${dx}px, ${dy}px) scale(${s})` }];
         } else {
-            frames = [{ transform: 'none' }, { transform: `translateY(40px) rotate(${(k - 1) * 9}deg) scale(0.92)`, opacity: 0 }];
+            frames = [{ transform: 'none' }, { transform: `translateY(40px) rotate(${(k - 1) * 9}deg) scale(0.92)` }];
         }
-        return c.animate(frames, { duration: dest ? 760 : 620, delay: k * 90, easing: 'cubic-bezier(0.5, 0, 0.3, 1)', fill: 'forwards' }).finished;
+        const timing = { duration: dest ? 760 : 620, delay: k * 90, easing: 'cubic-bezier(0.5, 0, 0.3, 1)', fill: 'forwards' };
+        // fade the slot, not the card: opacity on a 3D card flattens it, and Safari then shows the wrong face
+        c.parentElement.animate([{ opacity: 1 }, { opacity: dest ? 0.2 : 0 }], { ...timing, easing: 'ease-in' });
+        return c.animate(frames, timing).finished;
     });
     return Promise.all(anims);
 }
@@ -645,7 +665,7 @@ function showResult(fresh) {
     }
     $('#btn-next').textContent = solo() ? t('nextStory') : t('next', { name: pname(game.players[(game.teller + 1) % game.players.length]) });
     $('#result').hidden = false;
-    if (!fresh) $$('#hand .card').forEach((c) => { c.style.opacity = 0; });
+    if (!fresh) $$('#hand .slot').forEach((sl) => { sl.style.opacity = 0; });
 }
 
 function nextTurn() {

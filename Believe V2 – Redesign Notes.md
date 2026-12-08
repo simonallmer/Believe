@@ -94,12 +94,14 @@ Every seat is a player by default. The small screen icon next to a name turns th
 
 - **Its stories.** It has no life of its own, so it tells cases from `Believe Computer Stories.md`. There are 2 true and 2 made-up stories for each of the 95 cards (380 in all). True ones name a Wikipedia article, and all 190 titles were checked against Wikipedia. Made-up ones use invented people and are invented from start to finish, never a true story with one detail changed.
 - **Its turn.** It draws one card face down and turns it over. A Phantom is its free point: it turns it over and draws again. It picks true or made up at random, and doesn't repeat a story until it has told every story for that card (kept in `believe.v2.heard`). The story appears line by line, each line timed by its length; tap the story to hurry it. Then *Vote*, then *Reveal*. For a true story, the result links to the article.
-- **Listening.** On a human turn it votes at random, and its vote is locked.
+- **Listening.** When a player tells, the computer votes too. With one other listener, a coin flip would decide half the rounds (half the votes keeps the cards), so it goes with that player's vote. With two or more other listeners it guesses at random and its vote is locked. Guessing right earns nothing at a table with several players; that only happens alone against the computer. The rules sheet has a *Computer* rule that says all this.
 - **One player against the computer.** With only one human, only the computer tells. If you aren't fooled, you win the cards; if you are, the computer keeps them.
 - **Languages.** The interface is in all five languages. The stories are in English for now, and a note under the story says so.
 - **Two and three cards.** The library format supports `## 18 + 66 · …` headings. When the computer draws a card that has a two-card story, it draws the partner card half the time (if it is still in the deck) and tells that story. Three-card stories would work the same way: a hand-picked set, not every combination.
 
 ## Not done yet
+
+- **Telling to the computer when you play alone.** Not built. It could work as practice, but the computer can only guess, so the points would be luck.
 
 - **Believe Objects:** listed in the Arcade sheet as an Arcade-only game; the game and its cards are still to be made.
 - **The illustrated cards** (The Man / The Woman) from the print sheet aren't used. They could be added to the start screen.

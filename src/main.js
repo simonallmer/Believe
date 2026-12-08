@@ -2,7 +2,8 @@
 //
 // The app does as little as possible so the table can look at the storyteller, not the phone:
 // draw face down (tap the deck, up to three times) → turn the cards over one by one, before or while telling
-// → one sheet for the vote and the truth → next. Turning the first card over ends the drawing.
+// → one sheet for the vote and the truth → whatever is still face down turns over for everyone → next.
+// Turning the first card over ends the drawing.
 
 // The computer can take a seat. It has no life to tell about, so it tells cases from its library
 // (STORIES, built from "Believe Computer Stories.md"): true ones you can look up afterwards, and made-up ones.
@@ -323,7 +324,7 @@ function turnOver(card, delay = 0) {
 }
 
 function turnAll() {
-    // telling is over: whatever is still face down turns up for the vote
+    // the reveal: whatever is still face down turns up for everyone
     $$('#hand .card.down').forEach((c, k) => turnOver(c, 120 * k));
 }
 
@@ -404,8 +405,8 @@ $('#hand').addEventListener('click', (e) => {
 $('#zoom').addEventListener('click', () => { $('#zoom').hidden = true; });
 
 // ---------- the computer's turn ----------
-// It draws one card (a Phantom is its free point: it turns it and draws again), sometimes a second card
-// when it has a story for that pair, turns its cards, then tells the story line by line, like someone talking.
+// It draws one card face down (a Phantom is its free point: it draws again), sometimes a second card when it
+// has a story for that pair, then tells the story line by line, like someone talking. Its cards stay down until after the vote.
 let botTimer = null;
 const stopBot = () => { clearTimeout(botTimer); botTimer = null; };
 const later = (fn, ms) => { stopBot(); botTimer = setTimeout(fn, reduced ? Math.min(ms, 250) : ms); };
@@ -418,12 +419,9 @@ function botStep() {
     stopBot();
     if (!game || game.phase !== 'draw' || !isBot(game.teller) || !document.body.classList.contains('state-table')) return;
     if (game.tale) { if (!taleDone()) later(tellOn, 900); return; }
+    // its cards stay face down: nobody hands the phone to the computer. They turn over for everyone after the vote.
     const hand = game.hand;
-    const down = hand.filter((id) => !game.up.includes(id));
-    const real = hand.filter((id) => !isPhantom(id));
-    // a Phantom that just landed: turn it over, it's the free point
-    const phantomDown = down.find(isPhantom);
-    if (phantomDown) { later(() => botTurn([phantomDown]), 500); return; }
+    const real = hand.filter((id) => !isPhantom(id)); // a Phantom is its free point: it draws again
     if (!real.length && !(game.deck.length + game.discard.length)) {
         // nothing left to draw: Phantoms are still free points, and the turn passes
         game.players[game.teller].won.push(...hand);
@@ -433,7 +431,6 @@ function botStep() {
     if (!real.length) { later(botDraw, hand.length ? 700 : 1000); return; }
     if (game.pair === undefined) { game.pair = choosePair(real[0]); save(); }
     if (game.pair && !hand.includes(game.pair)) { later(() => botDraw(game.pair), 700); return; }
-    if (down.length) { later(() => botTurn(down), 600); return; }
     game.tale = { id: pickStory(real), shown: 0 };
     save();
     renderTale(false);
@@ -456,17 +453,6 @@ function botDraw(want) {
     }
     draw(true);
     later(botStep, reduced ? 100 : 1000);
-}
-
-function botTurn(ids) {
-    ids.forEach((id, k) => {
-        if (!game.up.includes(id)) game.up.push(id);
-        const c = $(`#hand .card[data-id="${id}"]`);
-        if (c) turnOver(c, 160 * k);
-    });
-    save();
-    renderHint();
-    later(botStep, 700 + 160 * ids.length);
 }
 
 function choosePair(a) {
@@ -533,11 +519,9 @@ $('#btn-told').onclick = () => {
     game.votes = {};
     listeners().forEach((i) => { game.votes[i] = isBot(i) ? (Math.random() < 0.5 ? 'd' : 'b') : 'b'; }); // the computer listens too: a coin it won't take back
     followVote();
-    game.up = game.hand.slice();
-    save();
+    save(); // cards still face down stay down until after the vote
     renderTable(false);
     markSlots();
-    turnAll();
     openVerdict();
 };
 
@@ -585,7 +569,7 @@ $('#verdict-close').onclick = () => {
     game.phase = 'draw';
     save();
     $('#verdict').hidden = true;
-    renderTable(false); // the cards stay turned up: the table has seen them
+    renderTable(false); // the cards stay as they are
     markSlots();
 };
 
@@ -606,14 +590,18 @@ function reveal(truth) {
     game.last = { truth, fooled, of: ls.length, kept, to, cards, tale: tale ? tale.id : null };
     game.winner = to >= 0 && game.players[to].won.length >= game.target ? to : null;
     game.phase = game.winner !== null ? 'over' : 'result';
+    const hidden = $$('#hand .card.down').length;
+    game.up = game.hand.slice(); // the reveal: every card turns over for the whole table
     save();
     $('#verdict').hidden = true;
-    flyAway(cards, to).then(() => {
+    turnAll();
+    const look = hidden && !reduced ? 620 + 120 * (hidden - 1) + 1100 : 0; // a moment to see the cards before they go
+    setTimeout(() => flyAway(cards, to).then(() => {
         renderRail();
         if (to >= 0) $(`#rail li[data-i="${to}"] .count`)?.classList.add('bump');
         if (game.phase === 'over') showWin();
         else showResult(true);
-    });
+    }), look);
 }
 $('#btn-truth').onclick = () => reveal(true);
 $('#btn-lie').onclick = () => reveal(false);

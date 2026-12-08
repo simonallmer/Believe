@@ -173,7 +173,8 @@ body.can-draw #deck .layer.top::after { content: ''; position: absolute; inset: 
 #hand .slot .card.settled { transition: transform 0.7s var(--ease); }
 #hand .slot .card.settled.down { transform: rotate(var(--tilt, 0deg)) rotateY(180deg); }
 #hand .slot .card.settled.down:hover { transform: rotate(0deg) translateY(-6px) scale(1.02) rotateY(180deg); }
-#hand .slot .card.down { cursor: pointer; transform: rotateY(180deg); } /* still face down between the draw and settling in */
+#hand .slot .card.down { cursor: pointer; transform: rotate(var(--tilt, 0deg)) rotateY(180deg); } /* still face down between the draw and settling in: the same pose the draw lands in */
+#hand .slot .card.settled.turning:hover { transform: rotate(var(--tilt, 0deg)); } /* no hover lift mid-turn: it eases in once the card has landed */
 #actions { min-height: 58px; }
 
 /* the computer's story: one line at a time, like someone talking */

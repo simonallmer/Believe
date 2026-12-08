@@ -312,15 +312,22 @@ const buzz = (ms) => { if (navigator.vibrate && navigator.userActivation?.hasBee
 
 function turnOver(card, delay = 0) {
     // lift, turn, land: the one moment the table sees the card
-    card.classList.toggle('down', false);
-    if (reduced) return;
+    const hovered = card.matches(':hover');
+    card.style.transition = 'none'; // before anything reads its style, so no CSS transition starts (it would win over the animation)
+    card.classList.remove('down');
+    if (reduced) { void card.offsetWidth; card.style.transition = ''; return; }
+    card.classList.add('turning'); // the hover lift waits until it has landed
     const tilt = getComputedStyle(card).getPropertyValue('--tilt').trim() || '0deg';
-    card.style.transition = 'none';
+    // the same functions in every keyframe, so it turns about one axis instead of blending matrices
+    const pose = (y, t, s, r) => `translateY(${y}px) rotate(${t}) scale(${s}) rotateY(${r}deg)`;
     card.animate([
-        { transform: `rotate(${tilt}) rotateY(180deg)` },
-        { transform: 'translateY(-26px) scale(1.08) rotateY(90deg)', offset: 0.45 },
-        { transform: `rotate(${tilt})` },
-    ], { duration: 620, delay, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'backwards' }).finished.then(() => { card.style.transition = ''; });
+        { transform: hovered ? pose(-6, '0deg', 1.02, 180) : pose(0, tilt, 1, 180) },
+        { transform: pose(-26, '0deg', 1.08, 90), offset: 0.45 },
+        { transform: pose(0, tilt, 1, 0) },
+    ], { duration: 620, delay, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'backwards' }).finished.then(() => {
+        card.style.transition = ''; // from here a hover eases in rather than jumping
+        card.classList.remove('turning');
+    });
 }
 
 function turnAll() {
@@ -367,11 +374,13 @@ function draw(forBot = false) {
     const dy = from.top + from.height / 2 - (to.top + to.height / 2);
     const s = from.width / to.width;
     if (reduced) { card.classList.add('settled'); return; }
-    // lift off the deck and settle in the slot, still face down
+    // lift off the deck and settle in the slot, still face down, landing at the slot's own tilt so nothing snaps after
+    const tilt = getComputedStyle(card).getPropertyValue('--tilt').trim() || '0deg';
+    const pose = (x, y, sc, rx, rz, r = '180deg') => `translate(${x}px, ${y}px) scale(${sc}) rotateX(${rx}) rotateZ(${rz}) rotateY(${r})`;
     card.animate([
-        { transform: `translate(${dx}px, ${dy}px) scale(${s}) rotateX(50deg) rotateZ(-9deg) rotateY(180deg)`, easing: 'cubic-bezier(0.3, 0.5, 0.5, 1)' },
-        { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 80}px) scale(${(s + 1.25) / 2}) rotateX(14deg) rotateZ(-4deg) rotateY(180deg)`, offset: 0.45, easing: 'cubic-bezier(0.35, 0, 0.2, 1)' },
-        { transform: 'rotateY(180deg)' },
+        { transform: pose(dx, dy, s, '50deg', '-9deg'), easing: 'cubic-bezier(0.3, 0.5, 0.5, 1)' },
+        { transform: pose(dx * 0.45, dy * 0.45 - 80, (s + 1.25) / 2, '14deg', '-4deg'), offset: 0.45, easing: 'cubic-bezier(0.35, 0, 0.2, 1)' },
+        { transform: pose(0, 0, 1, '0deg', tilt) },
     ], { duration: 900 }).finished.then(() => {
         // settle without a transition: some browsers would otherwise animate from face up back to face down
         card.style.transition = 'none';

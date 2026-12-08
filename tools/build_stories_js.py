@@ -24,7 +24,10 @@ def parse(text):
     counters = {}
     for n, raw in enumerate(body.splitlines(), 1):
         line = raw.rstrip()
-        if line.startswith('## '):
+        if line.startswith('# '):
+            # a section ("# Two cards"): its intro text is not part of any story
+            cards, story = None, None
+        elif line.startswith('## '):
             ids = line[3:].split('·')[0]
             cards = sorted(int(x) for x in ids.split('+'))
             if PHANTOMS & set(cards):
